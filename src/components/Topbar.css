@@ -1,0 +1,153 @@
+
+.topbar {
+  height: 68px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 36px;
+  background: var(--ii-surface);
+  border-bottom: 1px solid var(--ii-border);
+}
+
+/* Search */
+.topbar-search {
+  width: 360px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ii-text-muted);
+  background: #f8fafc;
+  border: 1px solid var(--ii-border);
+  border-radius: 8px;
+  padding: 9px 12px;
+}
+
+.topbar-search:focus-within {
+  border-color: var(--ii-primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.topbar-search input {
+  flex: 1;
+  width: 100%;
+  outline: none;
+  border: none;
+  background: transparent;
+  color: var(--ii-text);
+  font-size: 12px;
+}
+
+.topbar-search input::placeholder {
+  color: var(--ii-text-muted);
+}
+
+.search-shortcut {
+  white-space: nowrap;
+  font-size: 10px;
+  color: var(--ii-text-muted);
+  background: #ffffff;
+  border: 1px solid var(--ii-border);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+
+/* Right side */
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.environment-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.environment-dot {
+  width: 7px;
+  height: 7px;
+  background: #22c55e;
+  border-radius: 50%;
+}
+
+/* Notifications */
+.topbar-notification {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ii-text-secondary);
+  cursor: pointer;
+}
+
+.topbar-notification:hover {
+  color: var(--ii-primary);
+}
+
+.notification-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  top: -1px;
+  right: -1px;
+  background: var(--ii-critical);
+  border: 1.5px solid white;
+  border-radius: 50%;
+}
+
+/* Divider */
+.topbar-divider {
+  width: 1px;
+  height: 30px;
+  background: var(--ii-border);
+}
+
+/* Profile */
+.topbar-profile {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.topbar-avatar {
+  width: 34px;
+  height: 34px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.topbar-profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.topbar-profile-info strong {
+  color: var(--ii-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.topbar-profile-info span {
+  color: var(--ii-text-secondary);
+  font-size: 10px;
+}
+
+.profile-chevron {
+  color: var(--ii-text-muted);
+}

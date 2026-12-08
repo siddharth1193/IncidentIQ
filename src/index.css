@@ -1,0 +1,76 @@
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Brand */
+  --ii-primary: #2563eb;
+  --ii-primary-hover: #1d4ed8;
+  --ii-primary-light: #eff6ff;
+
+  /* Backgrounds */
+  --ii-bg: #f4f6f9;
+  --ii-surface: #ffffff;
+  --ii-sidebar: #111827;
+  --ii-sidebar-hover: #1f2937;
+
+  /* Text */
+  --ii-text: #1e293b;
+  --ii-text-secondary: #64748b;
+  --ii-text-muted: #94a3b8;
+
+  /* Borders */
+  --ii-border: #e5e9f0;
+
+  /* Severity */
+  --ii-critical: #dc2626;
+  --ii-high: #ea580c;
+  --ii-medium: #d97706;
+  --ii-low: #2563eb;
+  --ii-success: #16a34a;
+
+  /* Layout */
+  --ii-sidebar-width: 250px;
+  --ii-topbar-height: 68px;
+
+  /* Radius */
+  --ii-radius-sm: 6px;
+  --ii-radius-md: 10px;
+  --ii-radius-lg: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background-color: var(--ii-bg);
+  color: var(--ii-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  text-decoration: none;
+}
+
+#root {
+  min-height: 100vh;
+}

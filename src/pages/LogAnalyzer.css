@@ -1,0 +1,21 @@
+.log-analyzer-page { width: 100%; padding: 4px 0; }
+.log-analyzer-header { margin-bottom: 24px; }
+.log-analyzer-header h1 { margin: 0 0 8px; color: #172b4d; font-size: 28px; }
+.log-analyzer-header p { margin: 0; color: #64748b; font-size: 14px; }
+.log-analyzer-card { padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.log-analyzer-card > label { display: block; margin-bottom: 8px; color: #344563; font-size: 13px; font-weight: 600; }
+.log-analyzer-card textarea { box-sizing: border-box; width: 100%; min-height: 190px; resize: vertical; padding: 12px; border: 1px solid #dbe3ee; border-radius: 8px; color: #334155; font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.log-analyzer-card textarea:focus { outline: 0; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.12); }
+.log-analyzer-actions { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; }
+.log-analyzer-actions span { color: #64748b; font-size: 12px; }
+.log-analyzer-actions button { display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px; border: 0; border-radius: 8px; background: #2563eb; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; }
+.log-analyzer-actions button:hover { background: #1d4ed8; }
+.log-analyzer-actions button:disabled { opacity: .65; cursor: wait; }
+.log-analyzer-status, .log-analyzer-error { margin: 16px 0 0; color: #64748b; font-size: 13px; }
+.log-analyzer-error { color: #b91c1c; }
+.log-analyzer-results { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e2e8f0; color: #475569; font-size: 13px; line-height: 1.6; }
+.log-analyzer-notice { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 7px; background: #eff6ff; color: #1e40af; }
+.log-analyzer-results h2 { margin: 18px 0 5px; color: #172b4d; font-size: 14px; }
+.log-analyzer-results p, .log-analyzer-results ul, .log-analyzer-results ol { margin-top: 4px; }
+.log-analyzer-results ul, .log-analyzer-results ol { padding-left: 20px; }
+@media (max-width: 600px) { .log-analyzer-card { padding: 18px; } .log-analyzer-actions { align-items: flex-start; flex-direction: column; } }

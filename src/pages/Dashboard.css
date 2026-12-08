@@ -1,0 +1,359 @@
+
+/* Dashboard layout */
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* KPI Cards */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.metric-card {
+  background: var(--ii-surface);
+  border: 1px solid var(--ii-border);
+  border-radius: 12px;
+  padding: 20px;
+  min-width: 0;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.metric-card:hover {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+  transform: translateY(-1px);
+}
+
+.metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.metric-title {
+  color: var(--ii-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.metric-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.metric-icon.blue {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.metric-icon.red {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.metric-icon.orange {
+  background: #fff7ed;
+  color: #ea580c;
+}
+
+.metric-icon.green {
+  background: #f0fdf4;
+  color: #16a34a;
+}
+
+.metric-value {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: var(--ii-text);
+  margin: 15px 0 12px;
+}
+
+.metric-footer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.metric-change {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.metric-change.up {
+  color: #dc2626;
+}
+
+.metric-change.down {
+  color: #16a34a;
+}
+
+.metric-description {
+  font-size: 11px;
+  color: var(--ii-text-secondary);
+}
+
+/* Dashboard panels */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.dashboard-panel {
+  background: var(--ii-surface);
+  border: 1px solid var(--ii-border);
+  border-radius: 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  border-bottom: 1px solid var(--ii-border);
+}
+
+.panel-header h2 {
+  margin: 0;
+  color: var(--ii-text);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.panel-header p {
+  margin: 5px 0 0;
+  color: var(--ii-text-secondary);
+  font-size: 11px;
+}
+
+.panel-link {
+  background: transparent;
+  border: none;
+  color: var(--ii-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.panel-link:hover {
+  text-decoration: underline;
+}
+
+/* Incidents table */
+.incident-table-wrapper {
+  overflow-x: auto;
+}
+
+.incident-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.incident-table th {
+  padding: 12px 16px;
+  text-align: left;
+  color: var(--ii-text-muted);
+  background: #f8fafc;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+.incident-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ii-border);
+  font-size: 11px;
+  color: var(--ii-text-secondary);
+}
+
+.incident-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.incident-table tbody tr:hover {
+  background: #fafcff;
+}
+
+.incident-id {
+  color: var(--ii-primary);
+  font-size: 10px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.incident-title {
+  color: var(--ii-text);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* Priority badges */
+.priority-badge,
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.priority-badge.critical {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.priority-badge.high {
+  color: #c2410c;
+  background: #ffedd5;
+}
+
+.priority-badge.medium {
+  color: #a16207;
+  background: #fef9c3;
+}
+
+.priority-badge.low {
+  color: #475569;
+  background: #f1f5f9;
+}
+
+/* Status badges */
+.status-badge.investigating {
+  color: #7c3aed;
+  background: #f3e8ff;
+}
+
+.status-badge.in-progress {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.status-badge.monitoring {
+  color: #0f766e;
+  background: #ccfbf1;
+}
+
+.status-badge.resolved {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.incident-time {
+  white-space: nowrap;
+}
+
+/* Service health */
+.service-list {
+  padding: 4px 20px;
+}
+
+.service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--ii-border);
+}
+
+.service-row:last-child {
+  border-bottom: none;
+}
+
+.service-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.health-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.health-dot.operational {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px #dcfce7;
+}
+
+.health-dot.degraded {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px #fef3c7;
+}
+
+.service-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.service-details strong {
+  color: var(--ii-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.service-details span {
+  color: var(--ii-text-secondary);
+  font-size: 10px;
+}
+
+.service-uptime {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.service-uptime strong {
+  color: var(--ii-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.service-uptime span {
+  color: var(--ii-text-secondary);
+  font-size: 9px;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
