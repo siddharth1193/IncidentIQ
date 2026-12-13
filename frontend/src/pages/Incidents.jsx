@@ -1,5 +1,4 @@
-
-import { useState, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import {
   Search,
   Plus,
@@ -7,265 +6,244 @@ import {
   ChevronDown,
   Eye,
   Sparkles,
+  CheckCheck,
+  Wrench,
+  ShieldCheck,
 } from 'lucide-react'
+import { useIncidents } from '../context/useIncidents'
+import {
+  ASSIGNMENT_GROUPS,
+  SERVICES_CATALOG,
+  canAccessPage,
+  routeIncidentContextAware,
+} from '../data/itsmData'
 import './Incidents.css'
 
-const initialIncidentData = [
-  {
-    id: 'INC-1048',
-    title: 'Payment gateway timeout',
-    service: 'Payment Service',
-    priority: 'Critical',
-    status: 'Investigating',
-    assignee: 'A. Sharma',
-    created: '8 min ago',
-  },
-  {
-    id: 'INC-1047',
-    title: 'Database connection pool exhausted',
-    service: 'Customer DB',
-    priority: 'High',
-    status: 'In Progress',
-    assignee: 'R. Patel',
-    created: '22 min ago',
-  },
-  {
-    id: 'INC-1046',
-    title: 'API latency above threshold',
-    service: 'API Gateway',
-    priority: 'High',
-    status: 'Monitoring',
-    assignee: 'S. Kumar',
-    created: '35 min ago',
-  },
-  {
-    id: 'INC-1045',
-    title: 'Email delivery delayed',
-    service: 'Notification Service',
+function Incidents({ onNavigate }) {
+  const {
+    currentUser,
+    scopedIncidents,
+    setSelectedWorkbenchId,
+    raiseIncident,
+    updateIncidentStatus,
+    updateIncidentDetails,
+    confirmResolution,
+    reassignIncident,
+  } = useIncidents()
+
+  const isAdmin = currentUser?.role === 'ADMIN'
+  const isEngineer = Boolean(currentUser?.assignmentGroup)
+  const isEmployeeOnly = !isAdmin && !isEngineer
+
+  const [search, setSearch] = useState('')
+  const [groupFilter, setGroupFilter] = useState('All Groups')
+  const [priorityFilter, setPriorityFilter] = useState('All Priorities')
+  const [statusFilter, setStatusFilter] = useState('All Statuses')
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [selectedIncident, setSelectedIncident] = useState(null)
+  const [isEditingIncident, setIsEditingIncident] = useState(false)
+  const [analysisState, setAnalysisState] = useState('idle')
+  const [modalError, setModalError] = useState('')
+
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    service: '',
     priority: 'Medium',
-    status: 'In Progress',
-    assignee: 'M. Singh',
-    created: '1 hr ago',
-  },
-  {
-    id: 'INC-1044',
-    title: 'Cache miss rate elevated',
-    service: 'Redis Cache',
-    priority: 'Low',
-    status: 'Resolved',
-    assignee: 'P. Verma',
-    created: '2 hrs ago',
-  },
-  {
-    id: 'INC-1043',
-    title: 'Authentication service unavailable',
-    service: 'Auth Service',
-    priority: 'Critical',
-    status: 'Investigating',
-    assignee: 'K. Mehta',
-    created: '3 hrs ago',
-  },
-  {
-    id: 'INC-1042',
-    title: 'Disk storage nearing capacity',
-    service: 'Storage Service',
-    priority: 'Medium',
-    status: 'Monitoring',
-    assignee: 'A. Sharma',
-    created: '4 hrs ago',
-  },
-  {
-    id: 'INC-1041',
-    title: 'Background job processing delay',
-    service: 'Worker Service',
-    priority: 'Low',
-    status: 'Resolved',
-    assignee: 'R. Patel',
-    created: '5 hrs ago',
-  },
-]
+    assignmentGroup: '',
+    assignee: '',
+  })
 
-function Incidents() {
-  const [incidentData, setIncidentData] = useState(() => {
-  try {
-    const savedIncidents = localStorage.getItem('incidentData')
+  const autoRoutePreview = useMemo(() => {
+    return routeIncidentContextAware({
+      title: formData.title,
+      description: formData.description,
+      service: formData.service,
+    })
+  }, [formData.title, formData.description, formData.service])
 
-    return savedIncidents
-      ? JSON.parse(savedIncidents)
-      : initialIncidentData
-  } catch (error) {
-    console.error('Error loading incidents:', error)
-    return initialIncidentData
-  }
-})
-useEffect(() => {
-  localStorage.setItem('incidentData', JSON.stringify(incidentData))
-}, [incidentData])
-const [search, setSearch] = useState('')
-const [priorityFilter, setPriorityFilter] = useState('All Priorities')
-const [statusFilter, setStatusFilter] = useState('All Statuses')
-const [showCreateModal, setShowCreateModal] = useState(false)
-const [selectedIncident, setSelectedIncident] = useState(null)
-const [isEditingIncident, setIsEditingIncident] = useState(false)
-const [analysisState, setAnalysisState] = useState('idle')
-const [formData, setFormData] = useState({
-  title: '',
-  description: '',
-  service: '',
-  priority: 'Medium',
-  assignee: '',
-})
+  const selectedGroupObj = ASSIGNMENT_GROUPS.find((g) => g.name === formData.assignmentGroup)
+  const createAssigneeOptions = selectedGroupObj ? selectedGroupObj.members : []
 
-  // Update form fields
   const handleFormChange = (e) => {
     const { name, value } = e.target
-
-    setFormData((previousData) => ({
-      ...previousData,
-      [name]: value,
-    }))
+    setModalError('')
+    if (name === 'assignmentGroup') {
+      const grp = ASSIGNMENT_GROUPS.find((g) => g.name === value)
+      setFormData((prev) => ({
+        ...prev,
+        assignmentGroup: value,
+        assignee: grp ? grp.members[0] : '',
+      }))
+      return
+    }
+    setFormData((prev) => ({ ...prev, [name]: value }))
   }
 
-  // Reset the form
   const resetForm = () => {
     setFormData({
       title: '',
       description: '',
       service: '',
       priority: 'Medium',
+      assignmentGroup: '',
       assignee: '',
     })
+    setModalError('')
   }
 
-  // Close modal
   const closeModal = () => {
     setShowCreateModal(false)
     resetForm()
   }
 
-  // Create a new incident
   const handleCreateIncident = (e) => {
     e.preventDefault()
-
-    const highestIncidentNumber = Math.max(
-      ...incidentData.map((incident) =>
-        Number(incident.id.replace('INC-', ''))
-      )
-    )
-
-    const newIncident = {
-      id: `INC-${highestIncidentNumber + 1}`,
-      title: formData.title.trim(),
-      description: formData.description.trim(),
+    setModalError('')
+    const res = raiseIncident({
+      title: formData.title,
+      description: formData.description,
       service: formData.service,
       priority: formData.priority,
-      status: 'Investigating',
-      assignee: formData.assignee,
-      created: 'Just now',
+      assignmentGroupOverride: isAdmin ? formData.assignmentGroup : '',
+      assignedToOverride: isAdmin ? formData.assignee : '',
+    })
+    if (!res.ok) {
+      setModalError(res.error)
+      return
     }
-
-    setIncidentData((previousData) => [
-      newIncident,
-      ...previousData,
-    ])
-
     closeModal()
   }
-  // Update incident details
-const handleUpdateIncident = (updatedIncident) => {
-  setIncidentData((previousData) =>
-    previousData.map((incident) =>
-      incident.id === updatedIncident.id
-        ? updatedIncident
-        : incident
-    )
-  )
 
-  setSelectedIncident(updatedIncident)
-  setIsEditingIncident(false)
-}
+  const handleUpdateIncident = (updatedIncident) => {
+    const res = updateIncidentDetails(updatedIncident)
+    if (!res.ok) {
+      setModalError(res.error)
+      return
+    }
+    setSelectedIncident(updatedIncident)
+    setIsEditingIncident(false)
+    setModalError('')
+  }
 
   const analyzeIncident = () => {
     setAnalysisState('loading')
     window.setTimeout(() => {
-      setAnalysisState(Math.random() < 0.15 ? 'error' : 'success')
-    }, 900)
+      setAnalysisState('success')
+    }, 450)
   }
-  // Update incident status
-  
-const handleStatusChange = (incidentId, newStatus) => {
-  setIncidentData((previousData) =>
-    previousData.map((incident) =>
-      incident.id === incidentId
-        ? { ...incident, status: newStatus }
-        : incident
-    )
-  )
-}
 
-  // Search and filter incidents
-  const filteredIncidents = incidentData.filter((incident) => {
+  const filteredIncidents = scopedIncidents.filter((incident) => {
     const matchesSearch =
       incident.id.toLowerCase().includes(search.toLowerCase()) ||
       incident.title.toLowerCase().includes(search.toLowerCase()) ||
       incident.service.toLowerCase().includes(search.toLowerCase()) ||
+      incident.assignmentGroup.toLowerCase().includes(search.toLowerCase()) ||
       incident.assignee.toLowerCase().includes(search.toLowerCase())
 
+    const matchesGroup =
+      groupFilter === 'All Groups' || incident.assignmentGroup === groupFilter
+
     const matchesPriority =
-      priorityFilter === 'All Priorities' ||
-      incident.priority === priorityFilter
+      priorityFilter === 'All Priorities' || incident.priority === priorityFilter
 
     const matchesStatus =
-      statusFilter === 'All Statuses' ||
-      incident.status === statusFilter
+      statusFilter === 'All Statuses' || incident.status === statusFilter
 
-    return matchesSearch && matchesPriority && matchesStatus
+    return matchesSearch && matchesGroup && matchesPriority && matchesStatus
   })
 
+  const modalGroupMembers =
+    ASSIGNMENT_GROUPS.find((g) => g.name === selectedIncident?.assignmentGroup)?.members || []
+
   return (
-    <div className="incidents-page">
+    <div className="incidents-page" data-testid="incidents-page">
       {/* Page heading */}
       <div className="incidents-page-header">
         <div>
-          <h1>Incidents</h1>
-          <p>Manage, track, and resolve incidents across your services.</p>
+          <h1>{isEmployeeOnly ? 'My Incidents' : 'Incidents'}</h1>
+          <p>
+            {isEmployeeOnly
+              ? 'Raise incidents, track live routing progress, and confirm once service is restored.'
+              : 'Track, route by Assignment Group, investigate, and resolve incidents.'}
+          </p>
         </div>
 
-        {/* Create Incident Button */}
-        <button
-          className="create-incident-btn"
-          onClick={() => setShowCreateModal(true)}
-        >
-          <Plus size={17} />
-          Create Incident
-        </button>
+        <div style={{ display: 'flex', gap: '10px' }}>
+          {canAccessPage(currentUser, 'Engineer Dashboard') && (
+            <button
+              type="button"
+              className="incident-edit-btn"
+              data-testid="goto-engineer-dashboard-btn"
+              onClick={() => onNavigate?.('Engineer Dashboard')}
+            >
+              <Wrench size={16} /> Open Engineer Queue
+            </button>
+          )}
+
+          <button
+            className="create-incident-btn"
+            data-testid="create-incident-btn"
+            onClick={() => setShowCreateModal(true)}
+          >
+            <Plus size={17} />
+            Raise Incident
+          </button>
+        </div>
+      </div>
+
+      {/* Role Access Scope Strip */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          background: '#eff6ff',
+          border: '1px solid #bfdbfe',
+          color: '#1e40af',
+          padding: '10px 14px',
+          borderRadius: '10px',
+          marginBottom: '20px',
+          fontSize: '12.5px',
+        }}
+      >
+        <ShieldCheck size={16} />
+        <span>
+          {isAdmin
+            ? 'Admin Scope: Viewing all Assignment Groups with full routing, reassignment, and closure permissions.'
+            : isEngineer
+            ? `Engineer Scope (${currentUser.assignmentGroup}): Viewing your Assignment Group queue and tickets you raised.`
+            : 'Employee Scope: Viewing only tickets you raised. Click "Confirm & Close" once an engineer resolves your ticket.'}
+        </span>
       </div>
 
       {/* Summary cards */}
       <section className="incident-summary-grid">
         <div className="incident-summary-card">
-          <span>Total Incidents</span>
-          <h2>{incidentData.length}</h2>
+          <span>Visible Incidents</span>
+          <h2>{scopedIncidents.length}</h2>
         </div>
 
         <div className="incident-summary-card">
-          <span>Critical</span>
+          <span>{isEmployeeOnly ? 'Awaiting Confirmation' : 'Critical'}</span>
           <h2 className="summary-critical">
-            {incidentData.filter((i) => i.priority === 'Critical').length}
+            {isEmployeeOnly
+              ? scopedIncidents.filter((i) => i.status === 'Resolved').length
+              : scopedIncidents.filter((i) => i.priority === 'Critical').length}
           </h2>
         </div>
 
         <div className="incident-summary-card">
           <span>In Progress</span>
           <h2 className="summary-progress">
-            {incidentData.filter((i) => i.status === 'In Progress').length}
+            {scopedIncidents.filter((i) => i.status === 'In Progress').length}
           </h2>
         </div>
 
         <div className="incident-summary-card">
-          <span>Resolved</span>
+          <span>Resolved / Closed</span>
           <h2 className="summary-resolved">
-            {incidentData.filter((i) => i.status === 'Resolved').length}
+            {scopedIncidents.filter((i) => ['Resolved', 'Closed'].includes(i.status)).length}
           </h2>
         </div>
       </section>
@@ -274,9 +252,9 @@ const handleStatusChange = (incidentId, newStatus) => {
       <section className="incidents-table-panel">
         <div className="incidents-panel-header">
           <div>
-            <h2>All Incidents</h2>
+            <h2>{isEmployeeOnly ? 'My Submitted Tickets' : 'Incident Queue'}</h2>
             <p>
-              Showing {filteredIncidents.length} of {incidentData.length} incidents
+              Showing {filteredIncidents.length} of {scopedIncidents.length} authorized incidents
             </p>
           </div>
         </div>
@@ -287,14 +265,32 @@ const handleStatusChange = (incidentId, newStatus) => {
             <Search size={17} />
             <input
               type="text"
-              placeholder="Search by ID, title, service, or assignee..."
+              data-testid="incidents-search-input"
+              placeholder="Search by ID, title, group, service, or engineer..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
 
+          {!isEmployeeOnly && (
+            <div className="incident-filter-select">
+              <select
+                data-testid="filter-assignment-group"
+                value={groupFilter}
+                onChange={(e) => setGroupFilter(e.target.value)}
+              >
+                <option>All Groups</option>
+                {ASSIGNMENT_GROUPS.map((g) => (
+                  <option key={g.name}>{g.name}</option>
+                ))}
+              </select>
+              <ChevronDown size={15} />
+            </div>
+          )}
+
           <div className="incident-filter-select">
             <select
+              data-testid="filter-priority"
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value)}
             >
@@ -309,14 +305,16 @@ const handleStatusChange = (incidentId, newStatus) => {
 
           <div className="incident-filter-select">
             <select
+              data-testid="filter-status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               <option>All Statuses</option>
-              <option>Investigating</option>
+              <option>Assigned</option>
               <option>In Progress</option>
-              <option>Monitoring</option>
+              <option>Escalated</option>
               <option>Resolved</option>
+              <option>Closed</option>
             </select>
             <ChevronDown size={15} />
           </div>
@@ -328,72 +326,122 @@ const handleStatusChange = (incidentId, newStatus) => {
             <thead>
               <tr>
                 <th>INCIDENT</th>
-                <th>SERVICE</th>
+                <th>ASSIGNMENT GROUP</th>
+                <th>ASSIGNED TO</th>
                 <th>PRIORITY</th>
                 <th>STATUS</th>
-                <th>ASSIGNEE</th>
                 <th>CREATED</th>
-                <th></th>
+                <th>ACTIONS</th>
               </tr>
             </thead>
 
             <tbody>
-              {filteredIncidents.map((incident) => (
-                <tr key={incident.id}>
-                  <td>
-                    <span className="list-incident-id">
-                      {incident.id}
-                    </span>
-                    <span className="list-incident-title">
-                      {incident.title}
-                    </span>
-                  </td>
+              {filteredIncidents.map((incident) => {
+                const canConfirm =
+                  incident.status === 'Resolved' &&
+                  (isAdmin || incident.reportedBy === currentUser?.displayName)
 
-                  <td>{incident.service}</td>
+                return (
+                  <tr key={incident.id} data-testid={`incident-row-${incident.id}`}>
+                    <td>
+                      <span className="list-incident-id">{incident.id}</span>
+                      <span className="list-incident-title">{incident.title}</span>
+                    </td>
 
-                  <td>
-                    <span
-                      className={`priority-badge ${incident.priority.toLowerCase()}`}
-                    >
-                      {incident.priority}
-                    </span>
-                  </td>
+                    <td>{incident.assignmentGroup}</td>
 
-                  <td>
-  <select
-    className={`status-badge ${incident.status
-      .toLowerCase()
-      .replace(/\s+/g, '-')}`}
-    value={incident.status}
-    onChange={(e) =>
-      handleStatusChange(incident.id, e.target.value)
-    }
-  >
-    <option value="Investigating">Investigating</option>
-    <option value="In Progress">In Progress</option>
-    <option value="Monitoring">Monitoring</option>
-    <option value="Resolved">Resolved</option>
-  </select>
-</td>
+                    <td>{incident.assignee}</td>
 
-                  <td>{incident.assignee}</td>
+                    <td>
+                      <span className={`priority-badge ${incident.priority.toLowerCase()}`}>
+                        {incident.priority}
+                      </span>
+                    </td>
 
-                  <td className="list-incident-time">
-                    {incident.created}
-                  </td>
+                    <td>
+                      {isEmployeeOnly || incident.status === 'Closed' ? (
+                        <span
+                          className={`status-badge ${incident.status.toLowerCase().replace(/\s+/g, '-')}`}
+                          data-testid={`status-badge-${incident.id}`}
+                        >
+                          {incident.status}
+                        </span>
+                      ) : (
+                        <select
+                          data-testid={`status-select-${incident.id}`}
+                          className={`status-badge ${incident.status.toLowerCase().replace(/\s+/g, '-')}`}
+                          value={incident.status}
+                          onChange={(e) => updateIncidentStatus(incident.id, e.target.value)}
+                        >
+                          <option value="Assigned">Assigned</option>
+                          <option value="In Progress">In Progress</option>
+                          <option value="Escalated">Escalated</option>
+                          <option value="Resolved">Resolved</option>
+                          {isAdmin && <option value="Closed">Closed</option>}
+                        </select>
+                      )}
+                    </td>
 
-                  <td>
-                    <button
-                      className="incident-view-btn"
-                      title="View incident"   
-                      onClick={() => setSelectedIncident(incident)}
-                      
-                    >
-                      <Eye size={16} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
+                    <td className="list-incident-time">{incident.created}</td>
+
+                    <td>
+                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                        <button
+                          className="incident-view-btn"
+                          data-testid={`view-incident-${incident.id}`}
+                          title="View incident details"
+                          onClick={() => {
+                            setSelectedIncident(incident)
+                            setAnalysisState('idle')
+                            setIsEditingIncident(false)
+                            setModalError('')
+                          }}
+                        >
+                          <Eye size={16} />
+                        </button>
+
+                        {!isEmployeeOnly && incident.status !== 'Closed' && (
+                          <button
+                            className="incident-view-btn"
+                            data-testid={`work-incident-${incident.id}`}
+                            title="Open in Engineer Dashboard"
+                            onClick={() => {
+                              setSelectedWorkbenchId(incident.id)
+                              onNavigate?.('Engineer Dashboard')
+                            }}
+                          >
+                            <Wrench size={15} style={{ color: '#2563eb' }} />
+                          </button>
+                        )}
+
+                        {canConfirm && (
+                          <button
+                            type="button"
+                            data-testid={`confirm-close-${incident.id}`}
+                            title="Confirm Resolution & Close Ticket"
+                            onClick={() => confirmResolution(incident.id)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '4px',
+                              padding: '5px 10px',
+                              border: 'none',
+                              borderRadius: '6px',
+                              background: '#16a34a',
+                              color: '#ffffff',
+                              fontSize: '11.5px',
+                              fontWeight: 600,
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            <CheckCheck size={14} /> Confirm &amp; Close
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
 
@@ -406,289 +454,293 @@ const handleStatusChange = (incidentId, newStatus) => {
         </div>
       </section>
 
-      {/* Create Incident Modal */}
       {/* Incident Details Modal */}
-{selectedIncident && (
-  <div className="incident-modal-overlay">
-    <div className="incident-modal">
-
-      {/* Header */}
-      <div className="incident-modal-header">
-        <div>
-          <h2>Incident Details</h2>
-          <p>{selectedIncident.id}</p>
-        </div>
-
-        <div className="incident-modal-header-actions">
-  {isEditingIncident ? (
-    <>
-      <button
-        type="button"
-        className="incident-edit-btn"
-        onClick={() => {
-          const originalIncident = incidentData.find(
-            (incident) => incident.id === selectedIncident.id
-          )
-
-          setSelectedIncident(originalIncident)
-          setIsEditingIncident(false)
-        }}
-      >
-        Cancel
-      </button>
-
-      <button
-        type="button"
-        className="incident-edit-btn"
-        onClick={() => handleUpdateIncident(selectedIncident)}
-      >
-        Save Changes
-      </button>
-    </>
-  ) : (
-    <button
-      type="button"
-      className="incident-edit-btn"
-      onClick={() => setIsEditingIncident(true)}
-    >
-      Edit
-    </button>
-  )}
-
-  <button
-    type="button"
-    className="incident-modal-close"
-    onClick={() => {
-      setIsEditingIncident(false)
-      setSelectedIncident(null)
-    }}
-  >
-    ×
-  </button>
-</div>
-      </div>
-
-      {/* Body */}
-      <div className="incident-modal-body">
-
-        <section className="incident-ai-panel" aria-live="polite">
-          <div className="incident-ai-heading">
-            <div>
-              <h3>AI Incident Analyst</h3>
-              <p>Advisory mock analysis. You remain in control of all incident changes.</p>
-            </div>
-            <button
-              type="button"
-              className="incident-ai-button"
-              onClick={analyzeIncident}
-              disabled={analysisState === 'loading'}
-            >
-              <Sparkles size={16} />
-              {analysisState === 'loading' ? 'Analyzing…' : 'Analyze with AI'}
-            </button>
-          </div>
-
-          {analysisState === 'loading' && (
-            <p className="incident-ai-message">Reviewing incident details…</p>
-          )}
-          {analysisState === 'error' && (
-            <div className="incident-ai-error" role="alert">
-              The mock analysis could not be generated. Please try again.
-            </div>
-          )}
-          {analysisState === 'success' && (
-            <div className="incident-ai-results">
-              <div className="incident-ai-notice">Suggestions only. Priority and status are unchanged; this analyst cannot resolve incidents.</div>
-              <h4>Summary</h4>
-              <p>{selectedIncident.title} is affecting {selectedIncident.service}. Review recent service changes and related telemetry.</p>
-              <h4>Root cause hypotheses</h4>
-              <ul>
-                <li>Recent configuration or deployment change may have introduced the issue.</li>
-                <li>Elevated upstream dependency latency may be contributing.</li>
-              </ul>
-              <h4>Investigation steps</h4>
-              <ol>
-                <li>Compare error and latency metrics with the last known healthy period.</li>
-                <li>Check recent deployments, configuration changes, and dependency health.</li>
-                <li>Correlate affected requests with service logs and traces.</li>
-              </ol>
-              <h4>Potential business impact</h4>
-              <p>Users of {selectedIncident.service} may experience degraded or interrupted service while the incident continues.</p>
-              <h4>Suggested priority</h4>
-              <p><strong>{selectedIncident.priority}</strong> (current priority; review against confirmed scope and impact)</p>
-            </div>
-          )}
-        </section>
-
-        <div className="incident-form-group">
-          <label>Incident Title</label>
-          <input
-  type="text"
-  value={selectedIncident.title}
-  readOnly={!isEditingIncident}
-  onChange={(e) =>
-    setSelectedIncident({
-      ...selectedIncident,
-      title: e.target.value,
-    })
-  }
-/>
-          
-        </div>
-
-        <div className="incident-form-group">
-          <label>Description</label>
-          <textarea
-  value={selectedIncident.description || ''}
-  rows="5"
-  readOnly={!isEditingIncident}
-  placeholder="Enter incident description"
-  onChange={(e) =>
-    setSelectedIncident({
-      ...selectedIncident,
-      description: e.target.value,
-    })
-  }
-/>
-        </div>
-
-        <div className="incident-form-row">
-          <div className="incident-form-group">
-            <label>Service</label>
-            <input
-  type="text"
-  value={selectedIncident.service || ''}
-  readOnly={!isEditingIncident}
-  placeholder="Enter service name"
-  onChange={(e) =>
-    setSelectedIncident({
-      ...selectedIncident,
-      service: e.target.value,
-    })
-  }
-/>
-          </div>
-
-          <div className="incident-form-group">
-            <label>Priority</label>
-            <input
-              type="text"
-              value={selectedIncident.priority}
-              readOnly
-            />
-          </div>
-        </div>
-
-        <div className="incident-form-row">
-          <div className="incident-form-group">
-            <label>Status</label>
-            <input
-              type="text"
-              value={selectedIncident.status}
-              readOnly
-            />
-          </div>
-
-          <div className="incident-form-group">
-            <label>Assignee</label>
-            <input
-              type="text"
-              value={selectedIncident.assignee}
-              readOnly
-            />
-          </div>
-        </div>
-
-        <div className="incident-form-group">
-          <label>Created</label>
-          <input
-            type="text"
-            value={selectedIncident.created}
-            readOnly
-          />
-        </div>
-
-      </div>
-
-      {/* Footer */}
-      <div className="incident-modal-footer">
-        <button
-          type="button"
-          className="incident-modal-cancel"
-          onClick={() => setSelectedIncident(null)}
-        >
-          Close
-        </button>
-      </div>
-
-    </div>
-  </div>
-)}
-      {showCreateModal && (
+      {selectedIncident && (
         <div className="incident-modal-overlay">
-          <div className="incident-modal">
+          <div className="incident-modal" data-testid="incident-detail-modal">
             <div className="incident-modal-header">
               <div>
-                <h2>Create New Incident</h2>
-                <p>Enter the details of the incident below.</p>
+                <h2>Incident Details</h2>
+                <p>
+                  {selectedIncident.id} · {selectedIncident.assignmentGroup} · {selectedIncident.assignee}
+                </p>
               </div>
 
+              <div className="incident-modal-header-actions">
+                {!isEmployeeOnly && (
+                  isEditingIncident ? (
+                    <>
+                      <button
+                        type="button"
+                        className="incident-edit-btn"
+                        onClick={() => {
+                          const original = scopedIncidents.find((i) => i.id === selectedIncident.id)
+                          setSelectedIncident(original)
+                          setIsEditingIncident(false)
+                          setModalError('')
+                        }}
+                      >
+                        Cancel
+                      </button>
+
+                      <button
+                        type="button"
+                        className="incident-edit-btn"
+                        data-testid="save-incident-edit-btn"
+                        onClick={() => handleUpdateIncident(selectedIncident)}
+                      >
+                        Save Changes
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="incident-edit-btn"
+                      onClick={() => setIsEditingIncident(true)}
+                    >
+                      Edit
+                    </button>
+                  )
+                )}
+
+                <button
+                  type="button"
+                  className="incident-modal-close"
+                  onClick={() => {
+                    setIsEditingIncident(false)
+                    setSelectedIncident(null)
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            <div className="incident-modal-body">
+              {modalError && (
+                <div className="incident-ai-error" role="alert" style={{ marginBottom: '12px' }}>
+                  {modalError}
+                </div>
+              )}
+
+              {!isEmployeeOnly && (
+                <section className="incident-ai-panel" aria-live="polite">
+                  <div className="incident-ai-heading">
+                    <div>
+                      <h3>AI Incident Analyst</h3>
+                      <p>Evidence-backed guidance based on service &amp; past resolved incidents.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="incident-ai-button"
+                      onClick={analyzeIncident}
+                      disabled={analysisState === 'loading'}
+                    >
+                      <Sparkles size={16} />
+                      {analysisState === 'loading' ? 'Analyzing…' : 'Analyze with AI'}
+                    </button>
+                  </div>
+
+                  {analysisState === 'loading' && (
+                    <p className="incident-ai-message">Reviewing incident details…</p>
+                  )}
+                  {analysisState === 'success' && (
+                    <div className="incident-ai-results">
+                      <div className="incident-ai-notice">
+                        Routed Group: <strong>{selectedIncident.assignmentGroup}</strong> · Engineer: <strong>{selectedIncident.assignee}</strong>
+                      </div>
+                      <h4>Summary</h4>
+                      <p>
+                        {selectedIncident.title} is affecting {selectedIncident.service}. Review telemetry and similar resolved tickets.
+                      </p>
+                      <h4>Investigation steps</h4>
+                      <ol>
+                        <li>Compare error and latency metrics with the last healthy baseline.</li>
+                        <li>Inspect service logs and active alerts for correlated anomalies.</li>
+                        <li>Document Resolution Notes before Employee confirmation.</li>
+                      </ol>
+                    </div>
+                  )}
+                </section>
+              )}
+
+              <div className="incident-form-group">
+                <label>Incident Title</label>
+                <input
+                  type="text"
+                  value={selectedIncident.title}
+                  readOnly={!isEditingIncident}
+                  onChange={(e) => setSelectedIncident({ ...selectedIncident, title: e.target.value })}
+                />
+              </div>
+
+              <div className="incident-form-group">
+                <label>Description</label>
+                <textarea
+                  value={selectedIncident.description || ''}
+                  rows="3"
+                  readOnly={!isEditingIncident}
+                  onChange={(e) => setSelectedIncident({ ...selectedIncident, description: e.target.value })}
+                />
+              </div>
+
+              <div className="incident-form-row">
+                <div className="incident-form-group">
+                  <label>Assignment Group</label>
+                  <select
+                    value={selectedIncident.assignmentGroup}
+                    disabled={!isEditingIncident || !isAdmin}
+                    onChange={(e) => {
+                      const grp = ASSIGNMENT_GROUPS.find((g) => g.name === e.target.value)
+                      setSelectedIncident({
+                        ...selectedIncident,
+                        assignmentGroup: e.target.value,
+                        assignee: grp ? grp.members[0] : selectedIncident.assignee,
+                      })
+                    }}
+                  >
+                    {ASSIGNMENT_GROUPS.map((g) => (
+                      <option key={g.name} value={g.name}>{g.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="incident-form-group">
+                  <label>Assigned To (Group Member)</label>
+                  <select
+                    value={selectedIncident.assignee}
+                    disabled={!isEditingIncident || !isAdmin}
+                    onChange={(e) => {
+                      const res = reassignIncident(
+                        selectedIncident.id,
+                        selectedIncident.assignmentGroup,
+                        e.target.value
+                      )
+                      if (res.ok) {
+                        setSelectedIncident({ ...selectedIncident, assignee: e.target.value })
+                      }
+                    }}
+                  >
+                    {modalGroupMembers.map((memberName) => (
+                      <option key={memberName} value={memberName}>
+                        {memberName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {selectedIncident.resolutionNotes && (
+                <div className="incident-form-group">
+                  <label>Resolution Notes</label>
+                  <textarea value={selectedIncident.resolutionNotes} rows="2" readOnly />
+                </div>
+              )}
+
+              {(selectedIncident.timeline || []).length > 0 && (
+                <div className="incident-form-group">
+                  <label>Activity Timeline</label>
+                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '12.5px', color: '#334155' }}>
+                    {selectedIncident.timeline.map((t, i) => (
+                      <li key={i} style={{ marginBottom: '4px' }}>
+                        <strong>{t.time}</strong> · {t.actor} — {t.action}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <div className="incident-modal-footer">
+              {selectedIncident.status === 'Resolved' &&
+                (isAdmin || selectedIncident.reportedBy === currentUser?.displayName) && (
+                  <button
+                    type="button"
+                    className="incident-modal-submit"
+                    data-testid="modal-confirm-resolution-btn"
+                    onClick={() => {
+                      confirmResolution(selectedIncident.id)
+                      setSelectedIncident(null)
+                    }}
+                  >
+                    Confirm Resolution &amp; Close
+                  </button>
+                )}
               <button
                 type="button"
-                className="incident-modal-close"
-                onClick={closeModal}
+                className="incident-modal-cancel"
+                onClick={() => setSelectedIncident(null)}
               >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Raise / Create Incident Modal */}
+      {showCreateModal && (
+        <div className="incident-modal-overlay">
+          <div className="incident-modal" data-testid="create-incident-modal">
+            <div className="incident-modal-header">
+              <div>
+                <h2>Raise New Incident</h2>
+                <p>Context-aware routing automatically sends your ticket to the right Assignment Group.</p>
+              </div>
+
+              <button type="button" className="incident-modal-close" onClick={closeModal}>
                 ×
               </button>
             </div>
 
             <form onSubmit={handleCreateIncident}>
               <div className="incident-modal-body">
-                {/* Incident Title */}
+                {modalError && (
+                  <div className="incident-ai-error" role="alert" data-testid="create-modal-error" style={{ marginBottom: '14px' }}>
+                    {modalError}
+                  </div>
+                )}
+
                 <div className="incident-form-group">
                   <label>Incident Title</label>
                   <input
                     type="text"
                     name="title"
-                    placeholder="Enter incident title"
+                    data-testid="create-title-input"
+                    placeholder="e.g., Production web server CPU spike"
                     value={formData.title}
                     onChange={handleFormChange}
                     required
                   />
                 </div>
 
-                {/* Description */}
                 <div className="incident-form-group">
                   <label>Description</label>
                   <textarea
                     name="description"
-                    placeholder="Describe what happened..."
-                    rows="4"
+                    data-testid="create-description-input"
+                    placeholder="Describe symptoms, server/CI name, or error logs..."
+                    rows="3"
                     value={formData.description}
                     onChange={handleFormChange}
                     required
                   />
                 </div>
 
-                {/* Service and Priority */}
                 <div className="incident-form-row">
                   <div className="incident-form-group">
-                    <label>Service</label>
+                    <label>Service / CI</label>
                     <select
                       name="service"
+                      data-testid="create-service-select"
                       value={formData.service}
                       onChange={handleFormChange}
                       required
                     >
                       <option value="" disabled>Select service</option>
-                      <option>Payment Service</option>
-                      <option>Customer DB</option>
-                      <option>API Gateway</option>
-                      <option>Notification Service</option>
-                      <option>Redis Cache</option>
-                      <option>Auth Service</option>
-                      <option>Storage Service</option>
-                      <option>Worker Service</option>
+                      {SERVICES_CATALOG.map((s) => (
+                        <option key={s.name} value={s.name}>{s.name}</option>
+                      ))}
                     </select>
                   </div>
 
@@ -696,6 +748,7 @@ const handleStatusChange = (incidentId, newStatus) => {
                     <label>Priority</label>
                     <select
                       name="priority"
+                      data-testid="create-priority-select"
                       value={formData.priority}
                       onChange={handleFormChange}
                       required
@@ -708,41 +761,58 @@ const handleStatusChange = (incidentId, newStatus) => {
                   </div>
                 </div>
 
-                {/* Assignee */}
-                <div className="incident-form-group">
-                  <label>Assignee</label>
-                  <select
-                    name="assignee"
-                    value={formData.assignee}
-                    onChange={handleFormChange}
-                    required
-                  >
-                    <option value="" disabled>Select assignee</option>
-                    <option>A. Sharma</option>
-                    <option>R. Patel</option>
-                    <option>S. Kumar</option>
-                    <option>M. Singh</option>
-                    <option>P. Verma</option>
-                    <option>K. Mehta</option>
-                  </select>
+                <div className="incident-ai-notice" style={{ marginBottom: '14px' }}>
+                  <strong>Context-Aware Routing Preview:</strong> {autoRoutePreview.routingReason}
                 </div>
+
+                {isAdmin && (
+                  <div className="incident-form-row">
+                    <div className="incident-form-group">
+                      <label>Assignment Group (Admin Override)</label>
+                      <select
+                        name="assignmentGroup"
+                        data-testid="assignment-group-select"
+                        value={formData.assignmentGroup}
+                        onChange={handleFormChange}
+                      >
+                        <option value="">Auto-route ({autoRoutePreview.assignmentGroup})</option>
+                        {ASSIGNMENT_GROUPS.map((g) => (
+                          <option key={g.name} value={g.name}>{g.name}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="incident-form-group">
+                      <label>Assigned To (Group Member)</label>
+                      <select
+                        name="assignee"
+                        data-testid="assigned-to-select"
+                        value={formData.assignee}
+                        onChange={handleFormChange}
+                        disabled={!formData.assignmentGroup}
+                      >
+                        <option value="">
+                          {formData.assignmentGroup ? 'Select engineer' : `Auto-assign (${autoRoutePreview.assignee})`}
+                        </option>
+                        {createAssigneeOptions.map((engName) => (
+                          <option key={engName} value={engName}>{engName}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Modal Footer */}
               <div className="incident-modal-footer">
-                <button
-                  type="button"
-                  className="incident-modal-cancel"
-                  onClick={closeModal}
-                >
+                <button type="button" className="incident-modal-cancel" onClick={closeModal}>
                   Cancel
                 </button>
-
                 <button
                   type="submit"
                   className="incident-modal-submit"
+                  data-testid="submit-incident-btn"
                 >
-                  Create Incident
+                  Raise Incident
                 </button>
               </div>
             </form>

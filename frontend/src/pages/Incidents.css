@@ -676,6 +676,27 @@ select.status-badge.resolved {
   border-color: #bbf7d0;
 }
 
+/* Assigned - Purple */
+select.status-badge.assigned {
+  background-color: #f3e8ff;
+  color: #7c3aed;
+  border-color: #e9d5ff;
+}
+
+/* Escalated - Orange */
+select.status-badge.escalated {
+  background-color: #ffedd5;
+  color: #c2410c;
+  border-color: #fed7aa;
+}
+
+/* Closed - Slate */
+select.status-badge.closed {
+  background-color: #e2e8f0;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
 /* Hover */
 select.status-badge:hover {
   filter: brightness(0.97);

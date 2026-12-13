@@ -2,28 +2,39 @@ import './Sidebar.css'
 import {
   LayoutDashboard,
   AlertTriangle,
-  Bell,
-  Server,
-  Clock3,
-  ChartNoAxesCombined,
-  Settings,
+  Wrench,
   ShieldCheck,
   Activity,
   ScanSearch,
   GitCompareArrows,
+  Settings,
+  LogOut,
 } from 'lucide-react'
+import { useIncidents } from '../context/useIncidents'
+import { canAccessPage } from '../data/itsmData'
 
 function Sidebar({ activePage, onNavigate }) {
-  const navigation = [
-    { name: 'Overview', icon: LayoutDashboard },
-    { name: 'Incidents', icon: AlertTriangle },
-    { name: 'AI Log Analyzer', icon: ScanSearch },
-    { name: 'AI Alert Correlation', icon: GitCompareArrows },
-    { name: 'Alerts', icon: Bell },
-    { name: 'Services', icon: Server },
-    { name: 'SLA Monitor', icon: Clock3 },
-    { name: 'Analytics', icon: ChartNoAxesCombined },
+  const { currentUser, incidents, logout } = useIncidents()
+
+  const myOpenCount = incidents.filter(
+    (i) => i.assignee === currentUser?.displayName && i.status !== 'Closed'
+  ).length
+
+  const allNavigation = [
+    { name: 'Overview', icon: LayoutDashboard, testId: 'nav-overview' },
+    { name: 'Incidents', icon: AlertTriangle, testId: 'nav-incidents' },
+    {
+      name: 'Engineer Dashboard',
+      icon: Wrench,
+      testId: 'nav-engineer-dashboard',
+      badge: myOpenCount > 0 ? myOpenCount : null,
+    },
+    { name: 'AI Log Analyzer', icon: ScanSearch, testId: 'nav-log-analyzer' },
+    { name: 'AI Alert Correlation', icon: GitCompareArrows, testId: 'nav-alert-correlation' },
+    { name: 'Admin Console', icon: Settings, testId: 'nav-admin-console' },
   ]
+
+  const visibleNavigation = allNavigation.filter((item) => canAccessPage(currentUser, item.name))
 
   return (
     <aside className="sidebar">
@@ -43,19 +54,34 @@ function Sidebar({ activePage, onNavigate }) {
       <div className="sidebar-section-label">WORKSPACE</div>
 
       <nav className="sidebar-navigation">
-        {navigation.map((item) => {
+        {visibleNavigation.map((item) => {
           const Icon = item.icon
 
           return (
             <button
               key={item.name}
+              data-testid={item.testId}
               onClick={() => onNavigate(item.name)}
               className={`sidebar-nav-item ${
                 activePage === item.name ? 'active' : ''
               }`}
             >
               <Icon size={18} />
-              <span>{item.name}</span>
+              <span style={{ flex: 1 }}>{item.name}</span>
+              {item.badge && (
+                <span
+                  style={{
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    padding: '1px 7px',
+                    borderRadius: '999px',
+                  }}
+                >
+                  {item.badge}
+                </span>
+              )}
             </button>
           )
         })}
@@ -64,21 +90,21 @@ function Sidebar({ activePage, onNavigate }) {
       {/* Bottom section */}
       <div className="sidebar-bottom">
         <button
-          className={`sidebar-nav-item ${
-            activePage === 'Settings' ? 'active' : ''
-          }`}
-          onClick={() => onNavigate('Settings')}
+          type="button"
+          className="sidebar-nav-item"
+          data-testid="sidebar-logout-btn"
+          onClick={logout}
         >
-          <Settings size={18} />
-          <span>Settings</span>
+          <LogOut size={18} />
+          <span>Sign Out</span>
         </button>
 
         <div className="sidebar-user">
-          <div className="user-avatar">SK</div>
+          <div className="user-avatar">{currentUser?.initials}</div>
 
           <div className="user-info">
-            <strong>Siddharth Kumar</strong>
-            <span>Administrator</span>
+            <strong>{currentUser?.name}</strong>
+            <span>{currentUser?.badgeLabel}</span>
           </div>
 
           <Activity size={16} className="user-status" />

@@ -258,6 +258,21 @@
   background: #dcfce7;
 }
 
+.status-badge.assigned {
+  color: #7c3aed;
+  background: #f3e8ff;
+}
+
+.status-badge.escalated {
+  color: #c2410c;
+  background: #ffedd5;
+}
+
+.status-badge.closed {
+  color: #334155;
+  background: #e2e8f0;
+}
+
 .incident-time {
   white-space: nowrap;
 }
